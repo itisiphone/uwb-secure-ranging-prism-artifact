@@ -1,0 +1,9 @@
+// Attack Environment (MDP) Queries:
+// 1. Worst-case Security: Max probability adaptive attacker achieves unlock
+Pmax=? [ F "unlock" ]
+
+// 2. Worst-case Battery-Drain DoS: Max Prover energy (uJ) attacker can force in a session
+R{"energy_uj"}max=? [ F "done" ]
+
+// 3. Worst-case Attack Latency (us)
+R{"latency_us"}max=? [ F "done" ]

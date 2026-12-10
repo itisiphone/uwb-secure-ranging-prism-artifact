@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE nta PUBLIC '-//Uppaal Team//DTD Flat System 1.6//EN' 'http://www.it.uu.se/research/group/darts/uppaal/flat-1_6.dtd'>
+<nta>
+  <declaration>
+// ============================================================================
+// UPPAAL 5.0 SMC Layer-1 Continuous-Time Model for IEEE 802.15.4z DS-TWR
+// Calibrates:
+//   (1) Legitimate RX Guard-Window Miss Probability under continuous clock
+//       drift + processing/NLoS excess delay jitter (feeds into PRISM IDTMC)
+//   (2) Relay + Ghost-Peak Timing-Window Capture Probability vs. strict timeout
+// ============================================================================
+
+const double T_TURNAROUND = 300.0;   // Nominal FiRa reply turnaround (us)
+const double T_GUARD      = 120.0;   // Prover RX guard window half-width (us)
+const double T_TIMEOUT    = 450.0;   // Strict verifier response timeout (us)
+const double SIGMA_JITTER = 38.0;    // Combined clock-drift + NLoS/proc std (us)
+const double MU_NLOS_EXC  = 25.0;    // Mean NLoS excess propagation/proc delay (us)
+
+// Relay channel parameters (us)
+const double RELAY_MEAN   = 220.0;   // Mean fast RF/optical relay delay (us)
+const double RELAY_STD    = 65.0;    // Relay delay jitter std (us)
+const double BACKSEARCH_US = 160.0;  // Max effective Ghost Peak timing compensation (us)
+  </declaration>
+
+  <template>
+    <name>LegitRound</name>
+    <declaration>
+clock c;
+double arrival_t = 0.0;
+double jitter = 0.0;
+    </declaration>
+    <location id="id0" x="0" y="0">
+      <name x="-20" y="-30">Start</name>
+      <committed/>
+    </location>
+    <location id="id1" x="180" y="0">
+      <name x="155" y="-30">InFlight</name>
+      <label kind="invariant" x="145" y="15">c &lt;= arrival_t</label>
+    </location>
+    <location id="id2" x="380" y="-70">
+      <name x="360" y="-100">SyncOK</name>
+    </location>
+    <location id="id3" x="380" y="70">
+      <name x="360" y="85">SyncMiss</name>
+    </location>
+    <init ref="id0"/>
+    <transition>
+      <source ref="id0"/>
+      <target ref="id1"/>
+      <label kind="assignment" x="15" y="-25">jitter = normal(MU_NLOS_EXC, SIGMA_JITTER),
+arrival_t = (T_TURNAROUND + jitter &gt; 10.0) ? (T_TURNAROUND + jitter) : 10.0,
+c = 0</label>
+    </transition>
+    <transition>
+      <source ref="id1"/>
+      <target ref="id2"/>
+      <label kind="guard" x="200" y="-75">c &gt;= arrival_t &amp;&amp;
+arrival_t &gt;= T_TURNAROUND - T_GUARD &amp;&amp;
+arrival_t &lt;= T_TURNAROUND + T_GUARD</label>
+    </transition>
+    <transition>
+      <source ref="id1"/>
+      <target ref="id3"/>
+      <label kind="guard" x="200" y="35">c &gt;= arrival_t &amp;&amp;
+(arrival_t &lt; T_TURNAROUND - T_GUARD ||
+ arrival_t &gt; T_TURNAROUND + T_GUARD)</label>
+    </transition>
+  </template>
+
+  <template>
+    <name>RelayRound</name>
+    <declaration>
+clock r;
+double eff_delay = 0.0;
+double d_rel = 0.0;
+    </declaration>
+    <location id="id10" x="0" y="0">
+      <name x="-20" y="-30">Start</name>
+      <committed/>
+    </location>
+    <location id="id11" x="180" y="0">
+      <name x="155" y="-30">Relaying</name>
+      <label kind="invariant" x="145" y="15">r &lt;= eff_delay</label>
+    </location>
+    <location id="id12" x="380" y="-70">
+      <name x="360" y="-100">WindowHit</name>
+    </location>
+    <location id="id13" x="380" y="70">
+      <name x="360" y="85">TimedOut</name>
+    </location>
+    <init ref="id10"/>
+    <transition>
+      <source ref="id10"/>
+      <target ref="id11"/>
+      <label kind="assignment" x="15" y="-25">d_rel = normal(RELAY_MEAN, RELAY_STD),
+eff_delay = (T_TURNAROUND + d_rel - BACKSEARCH_US &gt; 10.0) ? (T_TURNAROUND + d_rel - BACKSEARCH_US) : 10.0,
+r = 0</label>
+    </transition>
+    <transition>
+      <source ref="id11"/>
+      <target ref="id12"/>
+      <label kind="guard" x="210" y="-65">r &gt;= eff_delay &amp;&amp;
+eff_delay &lt;= T_TIMEOUT</label>
+    </transition>
+    <transition>
+      <source ref="id11"/>
+      <target ref="id13"/>
+      <label kind="guard" x="210" y="35">r &gt;= eff_delay &amp;&amp;
+eff_delay &gt; T_TIMEOUT</label>
+    </transition>
+  </template>
+
+  <system>
+L = LegitRound();
+R = RelayRound();
+system L, R;
+  </system>
+  <queries>
+    <query>
+      <formula>Pr[&lt;=2000] (&lt;&gt; L.SyncMiss)</formula>
+      <comment>Continuous-time RX guard-window miss probability</comment>
+    </query>
+    <query>
+      <formula>Pr[&lt;=2000] (&lt;&gt; R.WindowHit)</formula>
+      <comment>Relay+Ghost-Peak timing window capture probability</comment>
+    </query>
+  </queries>
+</nta>

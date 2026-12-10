@@ -1,0 +1,5 @@
+// PRISM 4.10.1 IDTMC Interval Queries (Robust Legitimate Availability & Energy Bounds)
+Pmin=? [ F "unlock" ]
+Pmax=? [ F "unlock" ]
+R{"energy_uj"}min=? [ F "done" ]
+R{"energy_uj"}max=? [ F "done" ]

@@ -1,0 +1,9 @@
+// Benign Environment (DTMC) Queries:
+// 1. Legitimate Availability: Probability genuine owner unlocks within session budget
+P=? [ F "unlock" ]
+
+// 2. Expected Legitimate Prover Energy (uJ)
+R{"energy_uj"}=? [ F "done" ]
+
+// 3. Expected Legitimate Unlock Latency (us)
+R{"latency_us"}=? [ F "done" ]

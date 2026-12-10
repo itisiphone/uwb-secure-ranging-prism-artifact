@@ -1,0 +1,5 @@
+// PRISM 4.10.1 IMDP Double-Quantification Queries (Attacker x Parameter Uncertainty)
+Pmaxmin=? [ F "unlock" ]
+Pmaxmax=? [ F "unlock" ]
+R{"energy_uj"}maxmin=? [ F "done" ]
+R{"energy_uj"}maxmax=? [ F "done" ]
